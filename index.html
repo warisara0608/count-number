@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>เกมทายตัวเลขแสนสนุก</title>
+    <title>เกมทายตัวเลขแสนสนุก + จับเวลา</title>
     <style>
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -33,6 +33,19 @@
         p {
             color: #636e72;
             font-size: 1.1rem;
+        }
+
+        /* โซนแสดงเวลา */
+        .timer-badge {
+            background-color: #ffeaa7;
+            color: #d63031;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
         }
 
         input[type="number"] {
@@ -74,15 +87,18 @@
 
         .hint { color: #e67e22; }
         .correct { color: #2ecc71; }
-        .attempts {
+        
+        .stats-container {
             margin-top: 15px;
-            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-around;
             color: #b2bec3;
+            font-size: 0.95rem;
         }
 
         .restart-btn {
             background-color: #00cec9;
-            margin-top: 15px;
+            margin-top: 20px;
             display: none;
         }
         .restart-btn:hover {
@@ -94,6 +110,9 @@
 
 <div class="game-container">
     <h1>ทายตัวเลข!</h1>
+    
+    <div class="timer-badge">⏳ เวลา: <span id="timer">0</span> วินาที</div>
+
     <p>ระบบได้สุ่มตัวเลขระหว่าง <b>1 ถึง 100</b> ไว้แล้ว ลองทายซิว่าเป็นเลขอะไร?</p>
     
     <div class="input-area">
@@ -102,32 +121,59 @@
     </div>
 
     <div id="message" class="message"></div>
-    <div id="attempts" class="attempts">จำนวนครั้งที่ทาย: 0</div>
+    
+    <div class="stats-container">
+        <div id="attempts">จำนวนครั้งที่ทาย: 0</div>
+    </div>
     
     <button id="restartBtn" class="restart-btn" onclick="restartGame()">เล่นอีกครั้ง</button>
 </div>
 
 <script>
-    // สุ่มตัวเลข 1 - 100
     let randomNumber = Math.floor(Math.random() * 100) + 1;
     let attempts = 0;
+    
+    // ตัวแปรสำหรับระบบจับเวลา
+    let startTime;
+    let timerInterval;
+    let isTimerRunning = false;
 
     const guessInput = document.getElementById('guessInput');
     const message = document.getElementById('message');
     const attemptsDisplay = document.getElementById('attempts');
+    const timerDisplay = document.getElementById('timer');
     const restartBtn = document.getElementById('restartBtn');
 
-    // รองรับการกดปุ่ม Enter เพื่อส่งคำตอบ
+    // ตรวจจับการพิมพ์: เริ่มจับเวลาทันทีที่ผู้เล่นเริ่มกดตัวเลขตัวแรก
+    guessInput.addEventListener('input', function() {
+        if (!isTimerRunning && guessInput.value !== '') {
+            startTimer();
+        }
+    });
+
     guessInput.addEventListener('keypress', function(e) {
         if (e.key === 'Enter') {
             checkGuess();
         }
     });
 
+    function startTimer() {
+        isTimerRunning = true;
+        startTime = Date.now();
+        timerInterval = setInterval(function() {
+            const elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+            timerDisplay.textContent = elapsedTime;
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+    }
+
     function checkGuess() {
         const userGuess = parseInt(guessInput.value);
 
-        // ตรวจสอบความถูกต้องของค่าที่กรอก
         if (isNaN(userGuess) || userGuess < 1 || userGuess > 100) {
             message.textContent = "กรุณาใส่ตัวเลขระหว่าง 1 ถึง 100 เท่านั้นนะ!";
             message.className = "message hint";
@@ -138,7 +184,10 @@
         attemptsDisplay.textContent = `จำนวนครั้งที่ทาย: ${attempts}`;
 
         if (userGuess === randomNumber) {
-            message.textContent = `🎉 ยินดีด้วย! คุณทายถูกแล้ว เลขนั้นคือ ${randomNumber}!`;
+            stopTimer(); // หยุดเวลาเมื่อทายถูก
+            const finalTime = timerDisplay.textContent;
+            
+            message.textContent = `🎉 ถูกต้องแล้ว! เลขคือ ${randomNumber} (ใช้เวลาไป ${finalTime} วินาที)`;
             message.className = "message correct";
             guessInput.disabled = true;
             restartBtn.style.display = "inline-block";
@@ -156,9 +205,11 @@
     }
 
     function restartGame() {
+        stopTimer();
         randomNumber = Math.floor(Math.random() * 100) + 1;
         attempts = 0;
         attemptsDisplay.textContent = "จำนวนครั้งที่ทาย: 0";
+        timerDisplay.textContent = "0";
         message.textContent = "";
         guessInput.value = '';
         guessInput.disabled = false;
